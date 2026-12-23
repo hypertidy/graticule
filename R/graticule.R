@@ -102,16 +102,28 @@ graticule <- function(lons, lats, nverts = NULL, xlim, ylim, proj = NULL, tiles 
     pp <- graticule_tiles(lons, lats, proj = proj)
     return(pp)
   }
-  if (missing(xlim)) xlim <- range(lons)
-  if (missing(ylim)) ylim <- range(lats)
-  xline <- lapply(lons, limfun, lim = ylim, meridian = TRUE, nverts = nverts)
-  yline <- lapply(lats, limfun, lim = xlim, meridian = FALSE, nverts = nverts)
-  xs <- buildlines(xline)
-  ys <- buildlines(yline)
-  ys$id <- ys$id + max(xs$id)
-  xs$type <- "meridian"
-  ys$type <- "parallel"
+  if (missing(xlim)) xlim <- if (length(lons) > 0) range(lons) else c(0, 0)
+  if (missing(ylim)) ylim <- if (length(lats) > 0) range(lats) else c(0, 0)
+
+  xs <- NULL
+  ys <- NULL
+  if (length(lons) > 0 && isTRUE(diff(range(ylim)) > 0)) {
+    xline <- lapply(lons, limfun, lim = ylim, meridian = TRUE, nverts = nverts)
+    xs <- buildlines(xline)
+    xs$type <- "meridian"
+  }
+  if (length(lats) > 0 && isTRUE(diff(range(xlim)) > 0)) {
+    yline <- lapply(lats, limfun, lim = xlim, meridian = FALSE, nverts = nverts)
+    ys <- buildlines(yline)
+    ys$type <- "parallel"
+    if (!is.null(xs)) {
+      ys$id <- ys$id + max(xs$id)
+    }
+  }
   d <- rbind(xs, ys)
+  if (is.null(d) || nrow(d) == 0L) {
+    stop("cannot create graticule: no non-zero-length lines")
+  }
   d0 <- split(d, d$id)
   l <- vector("list", length(d0))
   for (i in seq_along(d0)) {
