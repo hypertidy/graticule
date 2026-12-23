@@ -21,9 +21,9 @@ editor_options:
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
-  fig.path = "README-"
+  fig.path = "README-",
+  eval = requireNamespace("terra", quietly = TRUE)
 )
-
 
 ```
 
@@ -35,7 +35,7 @@ create and draw these lines by explicit specification by the user. This provides
 
 Please note that this is an evolving topic, across a number of packages in R. There's no
 ongoing integration of how best to do this, and some of the commentary in this vignette
-will be out of date quickly as individual packages do updates. I've recorded the exact versions used for this document at the end. 
+will be out of date quickly as individual packages do updates. 
 
 This is an area that needs much more discussion and outlining of needs and experiences. 
 
@@ -45,9 +45,8 @@ This is an area that needs much more discussion and outlining of needs and exper
 
 A simple example to build a map around the state of Victoria in Australia. Victoria uses a local Lambert Conformal Conic projection that was introduced while the shift to GDA94 was implemented, to reduce complications due to working with more than one UTM zone for the state.     
 
-```{r,message=FALSE, eval=FALSE}
-library(raster)
-
+```{r, message=FALSE}
+library(terra)  ## attach first, terra also has a graticule() function
 library(graticule)
 
 ## VicGrid
@@ -67,15 +66,12 @@ grat <- graticule(lons, lats, proj = prj, xlim = xl, ylim = yl)
 ## of our line ranges
 labs <- graticule_labels(lons, lats, xline = min(xl), yline = max(yl), proj = prj)
 
-## set up a map extent and plot
-op <- par(mar = rep(0, 4))
-plot(extent(grat) + c(4, 2) * 1e5, asp = 1, type = "n", axes = FALSE, xlab = "", ylab = "")
-#plot(pmap, add = TRUE)
-## the lines are a SpatialLinesDataFrame
-plot(grat, add = TRUE, lty = 5, col = rgb(0, 0, 0, 0.8))
-## the labels are a SpatialPointsDataFrame, and islon tells us which kind
-text(subset(labs, labs$islon), lab = parse(text = labs$lab[labs$islon]), pos = 3)
-text(subset(labs, !labs$islon), lab = parse(text = labs$lab[!labs$islon]), pos = 2)
+op <- par(mar = rep(0, 4), xpd = NA)
+## the lines are a data frame with a wk geometry column
+plot(grat, lty = 5, col = rgb(0, 0, 0, 0.8))
+## the labels are the same with points, and islon tells us which kind
+text(labs[labs$islon, ], pos = 3)
+text(labs[!labs$islon, ], pos = 2)
 par(op)
 
 ```
@@ -86,23 +82,23 @@ par(op)
 Download some sea ice concentration data and plot with a graticule. These passive microwave data are defined on a Polar Stereographic grid on the Hughes ellipsoid (predating WGS84), and there are daily files available since 1978.   This is not the prettiest map, but the example is showing how we have control over exactly where the lines are created. We can build the lines anywhere, not necessarily at regular intervals or rounded numbers, and we can over or under extend the parallels relative to the meridians and vice versa. 
 
 ```{r,message=FALSE}
-library(raster)
+library(terra)
 library(graticule)
 
 tfile <- system.file("extdata",  "nt_20140320_f17_v01_s.bin", package = "graticule")
-ice <- raster(tfile)
+ice <- rast(tfile)
 
 meridians <- seq(-180, 160, by = 20)
 parallels <- c(-80, -73.77, -68, -55, -45)
 mlim <- c(-180, 180)
 plim <- c(-88, -50)
-grat <- graticule(lons = meridians, lats = parallels, xlim = mlim, ylim = plim, proj = projection(ice))
-labs <- graticule_labels(meridians, parallels, xline = -45, yline = -60, proj = projection(ice))
+grat <- graticule(lons = meridians, lats = parallels, xlim = mlim, ylim = plim, proj = crs(ice))
+labs <- graticule_labels(meridians, parallels, xline = -45, yline = -60, proj = crs(ice))
 plot(ice, axes = FALSE)
 plot(grat, add = TRUE, lty = 3)
-text(labs, lab = parse(text= labs$lab), col= c("firebrick", "darkblue")[labs$islon + 1], cex = 0.85)
+text(labs, col = c("firebrick", "darkblue")[labs$islon + 1], cex = 0.85)
 title(sprintf("Sea ice concentration %s", gsub(".bin", "", basename(tfile))), cex.main = 0.8)
-title(sub = projection(ice), cex.sub = 0.6)
+title(sub = crs(ice, describe = TRUE)$name, cex.sub = 0.6)
 ```
 
 ## Create the graticule as polygons
@@ -110,18 +106,30 @@ title(sub = projection(ice), cex.sub = 0.6)
 Continuing from the sea ice example, build the graticule grid as actual polygons. Necessarily the `xlim/ylim` option is ignored since we have not specified sensibly closed polygonal rings where there are under or over laps. 
 
 ```{r}
-polargrid <- graticule(lons = c(meridians, 180), lats = parallels,  proj = projection(ice), tiles = TRUE)
-centroids <- reproj::reproj_xy(coordinates(polargrid), "+proj=longlat +datum=WGS84", source = projection(ice))
-labs <- graticule_labels(meridians, parallels,  proj = projection(ice))
-#labs <- graticule_labels(as.integer(centroids[,1]), as.integer(centroids[,2]),  proj = projection(ice))
-#labs <- labs[!duplicated(as.data.frame(labs)), ] ## this needs a fix
-cols <- sample(colors(), nrow(polargrid))
-op <- par(mar = rep(0, 4))
-plot(polargrid, col  = cols, bg = "black")
-text(labs[labs$islon, ], lab = parse(text = labs$lab[labs$islon]), col = "white",  cex = 0.9, pos = 3)
+polargrid <- graticule(lons = c(meridians, 180), lats = parallels,  proj = crs(ice), tiles = TRUE)
+labs <- graticule_labels(meridians, parallels,  proj = crs(ice))
+cols <- hcl.colors(nrow(polargrid), "Zissou 1")
+op <- par(mar = rep(0, 4), bg = "black")
+plot(polargrid, col  = cols)
+text(labs[labs$islon, ], col = "white",  cex = 0.9, pos = 3)
 par(op)
 
 ```
+
+## Use with other packages
+
+The geometry column is a [wk](https://paleolimbot.github.io/wk/) vector, which can be converted to the types used by other packages. The terra package doesn't yet read these directly, but does read well-known binary. 
+
+```{r}
+polarvect <- vect(unclass(wk::as_wkb(polargrid$geometry)), crs = wk::wk_crs(polargrid))
+values(polarvect) <- data.frame(ID = polargrid$ID)
+polarvect
+```
+
+For sf use `sf::st_as_sf(polargrid)`. 
+
+Note that terra has its own function called `graticule()`. Attach graticule after terra as we do here, or use `graticule::graticule()`. 
+
 ## Comparison to tools in sp and rgdal
 
 **This section kept for historical interest only. **
@@ -135,7 +143,7 @@ Also see here for another implementation of the Tissot Indicatrix in R by user [
 
 ## Notes
 
-Efforts could be shared with the sp and rgdal projects to improve the functionality for the `llgridlines` and its worker functions `gridlines` and `gridat` in that central place, and I agree with this. But I have an interest in working with graticules more directly as objects, and potentially stored in relational-table approach built on dplyr, and so I just found it simpler to start from scratch in this package. Also, there is a lot of this functionality spread around the place in sp, raster, maptools, fields, oce and many others. It is time for a new review, analogous to the effort that built sp in ca. 2002. 
+Efforts could be shared with other projects to improve the functionality for graticule creation, and I agree with this. But I have an interest in working with graticules more directly as objects, and so I just found it simpler to start from scratch in this package.
 
 ### Terminology
 
@@ -149,10 +157,3 @@ I tend to use the same terminology as used within [Manifold System](https://mani
 ## References
 
 [Snyder, John Parr. Map projections--A working manual. No. 1395. USGPO, 1987.](https://pubs.usgs.gov/publication/pp1395)
-
-## Environment
-
-```{r}
-sessioninfo::session_info()
-```
-

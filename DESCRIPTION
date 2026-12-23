@@ -1,7 +1,7 @@
 Package: graticule
 Type: Package
 Title: Meridional and Parallel Lines for Maps
-Version: 0.4.0
+Version: 0.5.0
 Authors@R: person("Michael D.","Sumner", role = c("aut", "cre"), email =
     "mdsumner@gmail.com")
 Description: Create graticule lines and labels for maps. Control the creation
@@ -9,23 +9,22 @@ Description: Create graticule lines and labels for maps. Control the creation
     and extent (along parallels and meridians). Labels are created independently of
     lines.
 License: GPL-3
-Depends:
-    sp
 Imports:
-    raster,
+    graphics,
+    methods,
+    reproj (>= 0.4.3),
     utils,
-    geosphere,
-    stats,
-    reproj (>= 0.4.3)
+    wk
 Suggests:
-    sessioninfo,
+    covr,
     knitr,
-    spex,
-    testthat (>= 2.1.0),
     rmarkdown,
-    covr
+    sf,
+    sp,
+    terra (>= 1.8-70),
+    testthat (>= 2.1.0)
 VignetteBuilder: knitr
 Encoding: UTF-8
 BugReports: https://github.com/hypertidy/graticule/issues
 URL: https://github.com/hypertidy/graticule, https://hypertidy.github.io/graticule/
-RoxygenNote: 7.3.3
+Config/roxygen2/version: 8.1.1

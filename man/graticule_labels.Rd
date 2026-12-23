@@ -15,16 +15,18 @@ graticule_labels(lons, lats, xline, yline, proj = NULL)
 
 \item{yline}{parallel/s for placement of meridian labels}
 
-\item{proj}{optional proj.4 string for output object}
+\item{proj}{optional coordinate reference system for output object, a string accepted by PROJ (such as 'EPSG:3031',
+a PROJ.4 string, or WKT), an EPSG integer, or a CRS object from sf or sp}
 }
 \value{
-SpatialPoints object with labels for downstream use
+data frame of class 'graticule' with columns \code{lab} (text for use with \code{parse()}), \code{islon}
+ (\code{TRUE} for longitude labels), and \code{geometry}, a wk vector of points
 }
 \description{
 Returns a set of points with labels, for plotting in conjuction with \code{\link{graticule}}.
 }
 \details{
-SpatialPoints are returned in the projection of \code{proj} if given, or longlat / WGS84.
+Points are returned in the projection of \code{proj} if given, or longitude latitude.
 }
 \examples{
 xx <- c(100, 120, 160, 180)
@@ -33,6 +35,9 @@ prj <- "+proj=lcc +lon_0=150 +lat_0=-80 +lat_1=-85 +lat_2=-75 +ellps=WGS84"
 plot(graticule(lons = xx, lats = yy,  proj = prj))
 labs <- graticule_labels(lons = xx, lats = yy, xline = 100, yline = -80,  proj = prj)
 op <- par(xpd = NA)
-text(labs, lab = parse(text = labs$lab), pos = c(2, 1)[labs$islon + 1], adj = 1.2)
+text(labs, pos = c(2, 1)[labs$islon + 1])
 par(op)
+}
+\seealso{
+[text.graticule()]
 }

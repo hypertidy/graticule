@@ -11,18 +11,20 @@ graticule(lons, lats, nverts = NULL, xlim, ylim, proj = NULL, tiles = FALSE)
 
 \item{lats}{latitudes for parallel lines}
 
-\item{nverts}{number of discrete vertices for each segment}
+\item{nverts}{number of discrete vertices for each line, or for each edge of a tile (minimum 3)}
 
 \item{xlim}{maximum range of parallel lines}
 
 \item{ylim}{maximum range of meridional lines}
 
-\item{proj}{optional proj.4 string for output object}
+\item{proj}{optional coordinate reference system for output object, a string accepted by PROJ (such as 'EPSG:3031',
+a PROJ.4 string, or WKT), an EPSG integer, or a CRS object from sf or sp}
 
 \item{tiles}{if \code{TRUE} return polygons as output}
 }
 \value{
-SpatialLines or SpatialPolygons object
+data frame of class 'graticule' with columns \code{ID}, \code{type} ("meridian", "parallel", or "tile")
+ and \code{geometry}, a wk vector of lines or polygons
 }
 \description{
 Specify the creation of lines along meridians by specifying their placement
@@ -30,12 +32,29 @@ at particular \code{lons} (longitudes) and \code{lats} (latitudes) and their ext
 with \code{xlim} (extent of parallel line in longitude) and \code{ylim} (extent of meridional line in latitude).
 }
 \details{
-Provide a valid PROJ.4 string to return the graticule lines in this projection. If this is not specified the graticule
-lines are returned in their original longlat / WGS84.
-All segments are discretized as _rhumb_lines_ at `getOption("graticule.mindist")` metres, which
-defaults to `5e4`.
-The arguments \code{xlim}, \code{ylim} and \code{nverts} are ignored if \code{tiles} is \code{TRUE}.
+Provide a coordinate reference system in \code{proj} to return the graticule lines in this projection. If this is
+not specified the graticule lines are returned in longitude latitude, \code{"OGC:CRS84"}.
+
+All segments are discretized as rhumb lines at \code{getOption("graticule.mindist")} metres, which
+defaults to \code{5e4}, unless \code{nverts} is given. For tiles each edge has 24 vertices by default.
+
+The arguments \code{xlim} and \code{ylim} are ignored if \code{tiles} is \code{TRUE}. Tile boundaries are
+exactly the values in \code{lons} and \code{lats}.
+
+Lines that would have zero length are not created, so a single meridian can be created with one value in
+\code{lons} and a range in \code{ylim} or \code{lats}. Lines are broken where they aren't visible in the
+projection, and tiles that aren't entirely visible are dropped with a warning.
+
+The geometry column is a 'wk' vector, so the result can be used with any package that works with those. Use
+\code{sf::st_as_sf(x)} to convert to sf, or \code{terra::vect(unclass(wk::as_wkb(x$geometry)), crs = wk::wk_crs(x))}
+for the geometry in terra. Note that terra also has a function called \code{graticule}, so use
+\code{graticule::graticule()} if both packages are attached.
 }
 \examples{
 graticule()
+plot(graticule(seq(-180, 165, by = 15), seq(-80, -40, by = 10),
+   xlim = c(-180, 180), proj = "EPSG:3031"))
+}
+\seealso{
+[plot.graticule()]
 }
