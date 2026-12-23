@@ -36,7 +36,7 @@ lonlat <- function(x, na.rm = FALSE, lon = FALSE, lat = FALSE, ..., plot = TRUE,
   if (is.na(crs) || !nzchar(crs)) {
     message("no projection metadata on raster, assuming longlat")
   } else if (!terra::is.lonlat(x)) {
-    xy <- suppressWarnings(reproj::reproj_xy(xy, lonlat_crs(), source = crs))
+    xy <- suppressWarnings(reproj::reproj_xy(xy, lonlat_proj(), source = crs))
   }
   xy[!is.finite(xy)] <- NA
   if (na.rm) xy[is.na(terra::values(x)[, 1L]), ] <- NA
