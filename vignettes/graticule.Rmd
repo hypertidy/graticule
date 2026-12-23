@@ -147,7 +147,7 @@ Efforts could be shared with other projects to improve the functionality for gra
 
 ### Terminology
 
-I tend to use the same terminology as used within [Manifold System](https://manifold.net/) *because it's so awesome* and that's where I first learnt about most of these concepts. In my experience not many people use the term *graticule* in this way, so take it from the master himself on page 8 (Snyder, 1987): 
+I tend to use the same terminology as used within Manifold System *because it's so awesome* and that's where I first learnt about most of these concepts. In my experience not many people use the term *graticule* in this way, so take it from the master himself on page 8 (Snyder, 1987): 
 
 > To identify the location of points on the Earth, a graticule or network of longitude
 > and latitude lines has been superimposed on the surface. They are commonly
