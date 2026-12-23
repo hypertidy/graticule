@@ -56,31 +56,41 @@ There is an automatic segmentation that is done at equal distances along these [
 If your projection is not wildly warped in most areas then the default rhumb line segmentation is the best first step. 
 
 ```{r rhumb-points}
-plot(as(grat, "SpatialPoints"))
+xy <- wk::wk_coords(grat$geometry)
+plot(xy$x, xy$y, asp = 1, pch = ".", cex = 3)
 ```
 
 This also allows the common case of creating a sensible single polygon *wedge*, i.e. 
 
 ```{r wedge}
-wedge <- graticule(lons = c(-40, 40), lats = c(-60, -40), proj = "+proj=laea +lat_0=-50 +lon_0=0 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs")
+wedge <- graticule(lons = c(-40, 40), lats = c(-60, -40), proj = "+proj=laea +lat_0=-50 +lon_0=0 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs", tiles = TRUE)
 plot(wedge)
-points(as(wedge, "SpatialPoints"))
+points(wk::wk_coords(wedge$geometry)[c("x", "y")])
 ```
+
+The result is a data frame with a [wk](https://paleolimbot.github.io/wk/) geometry column, which can be converted for use in other packages. 
+
+```{r convert, eval = FALSE}
+sf::st_as_sf(wedge)
+terra::vect(unclass(wk::as_wkb(wedge$geometry)), crs = wk::wk_crs(wedge))
+```
+
+(The terra package has its own `graticule()` function, use `graticule::graticule()` if both are attached.)
 
 ## Quick and dirty plot
 
-Give it a raster and let it plot, can provide `levels` as per contour (values of longitude or latitude to draw as lines), and separate longitude or latitude plot on their own. 
+Give it a raster (this needs the terra package) and let it plot, can provide `levels` as per contour (values of longitude or latitude to draw as lines), and separate longitude or latitude plot on their own. 
 
 Sometimes it's enough, sometimes we can muck around to get what we want. 
 
 ```{r lonlat}
 tfile <- system.file("extdata",  "nt_20140320_f17_v01_s.bin", package = "graticule", mustWork = TRUE)
-ice <- raster::raster(tfile)
+ice <- terra::rast(tfile)
 ice[!ice > 0] <- NA
-raster::plot(ice, col = palr::ice_pal(100))
+terra::plot(ice, col = palr::ice_pal(100))
 lonlat(ice)
 
-raster::plot(ice, col = palr::ice_pal(100))
+terra::plot(ice, col = palr::ice_pal(100))
 lonlat(ice, lon = TRUE, levels = seq(-180, 165, by = 15))
 lonlat(ice, lat = TRUE, levels = seq(-85, -40, by = 5))
 
@@ -88,8 +98,8 @@ lonlat(ice, lat = TRUE, levels = seq(-85, -40, by = 5))
 lon <- lonlat(ice, plot = FALSE)[[1]]
 lat <- lonlat(ice,  plot = FALSE)[[2]]
 lon[lat < -85] <- NA
-raster::plot(ice, col = palr::ice_pal(100))
-raster::contour(lon, add = TRUE)
+terra::plot(ice, col = palr::ice_pal(100))
+terra::contour(lon, add = TRUE)
 lonlat(ice, lat = TRUE, levels = seq(-85, -40, by = 5))
 
 

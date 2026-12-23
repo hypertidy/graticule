@@ -1,3 +1,34 @@
+# graticule 0.5.0
+
+BREAKING CHANGES
+
+* `graticule()` and `graticule_labels()` now return a data frame with a 'wk' geometry column, rather than
+ sp objects. There are `plot()` and `text()` methods for these, and see `?graticule` for conversion to sf and terra. 
+ 
+* `lonlat()` now returns a SpatRaster with layers 'lon' and 'lat', and requires the terra package (in Suggests).
+ 
+* The sp, raster, and geosphere packages are no longer required, and sp is no longer attached. 
+
+BUG FIXES AND IMPROVEMENTS
+
+* Tiles now use the actual values of `lons` and `lats`, previously irregular values were replaced by 
+ regular spacing over the same range. 
+
+* Zero-length lines are no longer created, so a single meridian or parallel is possible (#12, thanks to 
+ @M-Colley for the fix in #24). 
+
+* Lines are no longer traced twice (there and back), and parallels spanning 360 degrees are now properly segmentized. 
+ 
+* `nverts` is now the actual number of vertices in each line, and is used for the edges of tiles. 
+
+* Lines are broken where not visible in a projection, and tiles not entirely visible are dropped with a warning. 
+ 
+* Lines have a `type` column, 'meridian' or 'parallel'. 
+
+* `proj` may be a string, an EPSG integer, or a CRS object from sf or sp. 
+
+* `lonlat(lat = TRUE, add = FALSE)` now creates a new plot. 
+
 # graticule 0.4.0
 
 * Fixed namespace doc thanks to CRAN.
