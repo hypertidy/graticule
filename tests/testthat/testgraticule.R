@@ -2,6 +2,11 @@ gtype <- function(x) unique(as.character(wk::wk_geometry_type_label(wk::wk_meta(
 bb <- function(x) unlist(unclass(wk::wk_bbox(x$geometry)))
 lons <- seq(100, 240, by = 15)
 lats <- seq(-85, -30, by = 15)
+## EPSG codes can't be used if PROJ has no proj.db
+skip_if_no_proj_db <- function() {
+  ok <- !inherits(try(reproj::reproj_xy(cbind(0, -80), "EPSG:3031", source = "EPSG:4326"), silent = TRUE), "try-error")
+  skip_if_not(ok, "proj.db available")
+}
 laea <- "+proj=laea +lat_0=-90 +datum=WGS84"
 
 test_that("graticule creation is successful", {
@@ -73,6 +78,7 @@ test_that("labels work", {
 })
 
 test_that("CRS input works", {
+  skip_if_no_proj_db()
   a <- graticule(c(0, 20), c(-80, -60), proj = "EPSG:3031")
   expect_equal(wk::wk_crs(a), "EPSG:3031")
   expect_equal(bb(graticule(c(0, 20), c(-80, -60), proj = 3031L)), bb(a))
@@ -116,6 +122,7 @@ test_that("methods work", {
 })
 
 test_that("conversion works", {
+  skip_if_no_proj_db()
   g <- graticule(lons, lats, proj = "EPSG:3031")
   if (requireNamespace("terra", quietly = TRUE)) {
     v <- terra::vect(unclass(wk::as_wkb(g$geometry)), crs = wk::wk_crs(g))

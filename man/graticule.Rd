@@ -53,7 +53,7 @@ for the geometry in terra. Note that terra also has a function called \code{grat
 \examples{
 graticule()
 plot(graticule(seq(-180, 165, by = 15), seq(-80, -40, by = 10),
-   xlim = c(-180, 180), proj = "EPSG:3031"))
+   xlim = c(-180, 180), proj = "+proj=stere +lat_0=-90 +lat_ts=-71 +datum=WGS84"))
 }
 \seealso{
 [plot.graticule()]

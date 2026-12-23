@@ -44,7 +44,8 @@ Base graphics methods for the output of [graticule()] and [graticule_labels()].
 Graphical parameters `col`, `border`, `lty`, `lwd`, `pch`, and `cex` are recycled along the rows of `x`.
 }
 \examples{
-g <- graticule(seq(100, 160, by = 10), seq(-60, -20, by = 10), proj = "EPSG:3577", tiles = TRUE)
+prj <- "+proj=aea +lat_1=-18 +lat_2=-36 +lon_0=132 +ellps=GRS80"
+g <- graticule(seq(100, 160, by = 10), seq(-60, -20, by = 10), proj = prj, tiles = TRUE)
 plot(g, col = c("grey", "white"))
-text(graticule_labels(seq(100, 160, by = 10), xline = 100, yline = -60, proj = "EPSG:3577"))
+text(graticule_labels(seq(100, 160, by = 10), xline = 100, yline = -60, proj = prj))
 }

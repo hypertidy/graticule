@@ -1,6 +1,9 @@
 ## default lon,lat CRS used for input, and for output when `proj` is not given
 lonlat_crs <- function() "OGC:CRS84"
 
+## the same for transformations, a PROJ string doesn't need proj.db (missing in some binary builds of PROJ)
+lonlat_proj <- function() "+proj=longlat +datum=WGS84"
+
 ## text definition of a CRS from a string, an EPSG integer, or an sf or sp CRS
 crs_string <- function(proj) {
   if (is.null(proj)) return(lonlat_crs())
@@ -22,7 +25,7 @@ crs_string <- function(proj) {
 to_proj <- function(xy, proj) {
   xy <- unname(as.matrix(xy))
   if (identical(proj, lonlat_crs()) || nrow(xy) < 1L) return(xy)
-  out <- reproj::reproj_xy(xy, proj, source = lonlat_crs())
+  out <- reproj::reproj_xy(xy, proj, source = lonlat_proj())
   out <- unname(as.matrix(out)[, 1:2, drop = FALSE])
   ## datum shifts between longlat systems can wrap at the antimeridian, keep the input continuous
   shift <- out - xy
@@ -162,7 +165,7 @@ degreeLabelsNS <- function(x) {
 #' @examples
 #' graticule()
 #' plot(graticule(seq(-180, 165, by = 15), seq(-80, -40, by = 10),
-#'    xlim = c(-180, 180), proj = "EPSG:3031"))
+#'    xlim = c(-180, 180), proj = "+proj=stere +lat_0=-90 +lat_ts=-71 +datum=WGS84"))
 graticule <- function(lons, lats, nverts = NULL, xlim, ylim, proj = NULL, tiles = FALSE) {
   proj <- crs_string(proj)
   if (missing(lons)) lons <- seq(-180, 180, by = 15)
